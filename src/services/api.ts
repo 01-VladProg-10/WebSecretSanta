@@ -46,6 +46,10 @@ export async function getGroups(): Promise<Group[]> {
   return data
 }
 
+export async function getGroup(id: number): Promise<Group> {
+  return readGroup(await request('/groups/' + id))
+}
+
 export async function createGroup(input: GroupInput): Promise<Group> {
   return readGroup(await request('/groups', 'POST', input))
 }
@@ -56,4 +60,18 @@ export async function updateGroup(id: number, input: GroupInput): Promise<Group>
 
 export async function deleteGroup(id: number): Promise<void> {
   await request('/groups/' + id, 'DELETE')
+}
+
+// the server also sends a secret code of the new participant
+export async function postParticipant(id: number, name: string): Promise<{ group: Group; code: string }> {
+  const data = await request('/groups/' + id + '/participants', 'POST', { name })
+  if (typeof data !== 'object' || data === null || !('group' in data) || !('code' in data)) {
+    throw new Error('The server sent wrong data')
+  }
+  if (typeof data.code !== 'string') throw new Error('The server sent wrong data')
+  return { group: readGroup(data.group), code: data.code }
+}
+
+export async function deleteParticipant(id: number, name: string): Promise<Group> {
+  return readGroup(await request('/groups/' + id + '/participants/' + encodeURIComponent(name), 'DELETE'))
 }

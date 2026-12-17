@@ -21,6 +21,10 @@ h1 {
   color: var(--green);
 }
 
+a {
+  color: var(--green);
+}
+
 .navbar {
   display: flex;
   flex-wrap: wrap;
@@ -90,6 +94,30 @@ h1 {
 
 .button.secondary {
   background: var(--green);
+}
+
+.button.small {
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.add-row {
+  display: flex;
+  gap: 8px;
+}
+
+.participants {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.participants li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
 }
 
 .page-header {

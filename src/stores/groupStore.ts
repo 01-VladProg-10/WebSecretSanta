@@ -1,14 +1,38 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { createGroup, deleteGroup, getGroups, updateGroup } from '../services/api'
+import {
+  createGroup,
+  deleteGroup,
+  deleteParticipant,
+  getGroup,
+  getGroups,
+  postParticipant,
+  updateGroup,
+} from '../services/api'
 import type { Group, GroupInput } from '../models/group'
 
 export const useGroupStore = defineStore('groups', () => {
   const groups = ref<Group[]>([])
 
+  // replaces the group in the list (or adds it when it is not there yet)
+  function updateInList(group: Group) {
+    const index = groups.value.findIndex((g) => g.id === group.id)
+    if (index === -1) {
+      groups.value.push(group)
+    } else {
+      groups.value[index] = group
+    }
+  }
+
   async function loadGroups() {
     groups.value = await getGroups()
     return groups.value
+  }
+
+  async function loadGroup(id: number) {
+    const group = await getGroup(id)
+    updateInList(group)
+    return group
   }
 
   async function addGroup(input: GroupInput) {
@@ -19,8 +43,7 @@ export const useGroupStore = defineStore('groups', () => {
 
   async function editGroup(id: number, input: GroupInput) {
     const group = await updateGroup(id, input)
-    const index = groups.value.findIndex((g) => g.id === id)
-    if (index !== -1) groups.value[index] = group
+    updateInList(group)
     return group
   }
 
@@ -30,5 +53,26 @@ export const useGroupStore = defineStore('groups', () => {
     return id
   }
 
-  return { groups, loadGroups, addGroup, editGroup, removeGroup }
+  async function addParticipant(id: number, name: string) {
+    const result = await postParticipant(id, name)
+    updateInList(result.group)
+    return result
+  }
+
+  async function removeParticipant(id: number, name: string) {
+    const group = await deleteParticipant(id, name)
+    updateInList(group)
+    return group
+  }
+
+  return {
+    groups,
+    loadGroups,
+    loadGroup,
+    addGroup,
+    editGroup,
+    removeGroup,
+    addParticipant,
+    removeParticipant,
+  }
 })

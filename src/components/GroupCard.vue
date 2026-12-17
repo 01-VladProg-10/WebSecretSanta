@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import type { Group } from '../models/group'
 
 defineProps<{
@@ -24,6 +25,7 @@ defineEmits<{
       </span>
     </p>
     <div class="actions">
+      <RouterLink :to="'/groups/' + group.id" class="button secondary">Open</RouterLink>
       <button class="button secondary" :disabled="disabled" @click="$emit('edit')">Edit</button>
       <button class="button" :disabled="disabled" @click="$emit('delete')">Delete</button>
     </div>
