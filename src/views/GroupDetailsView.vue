@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import DrawResult from '../components/DrawResult.vue'
 import ParticipantList from '../components/ParticipantList.vue'
 import StatusMessage from '../components/StatusMessage.vue'
 import { useAsync } from '../composables/useAsync'
@@ -17,8 +18,12 @@ const { loading, error, run: runLoad } = useAsync<Group>()
 const { loading: adding, error: addError, run: runAdd } = useAsync<Code>()
 const { loading: removing, error: removeError, run: runRemove } = useAsync<Group>()
 
+const { loading: drawing, error: drawError, run: runDraw } = useAsync<Group>()
+const { loading: checking, error: resultError, run: runResult } = useAsync<string>()
+
 // secret codes of participants added in this session
 const codes = ref<Code[]>([])
+const recipient = ref('')
 
 const group = computed(() => store.groups.find((g) => g.id === id))
 
@@ -38,6 +43,17 @@ async function add(name: string) {
 function remove(name: string) {
   addError.value = ''
   runRemove(() => store.removeParticipant(id, name))
+}
+
+function draw() {
+  if (!confirm('After the draw nobody can be added or removed. Draw now?')) return
+  runDraw(() => store.drawGroup(id))
+}
+
+async function checkResult(name: string, code: string) {
+  recipient.value = ''
+  const result = await runResult(() => store.getResult(id, name, code))
+  if (result !== null) recipient.value = result
 }
 
 onMounted(load)
@@ -82,6 +98,17 @@ onMounted(load)
         @add="add"
         @remove="remove"
       />
+
+      <div v-if="!group.drawn" class="card">
+        <h2>Draw</h2>
+        <p v-if="group.participants.length < 2">Add at least 2 participants to start the draw.</p>
+        <p v-if="drawError" class="field-error">{{ drawError }}</p>
+        <button class="button" :disabled="drawing || group.participants.length < 2" @click="draw">
+          {{ drawing ? 'Drawing...' : 'Draw names' }}
+        </button>
+      </div>
+
+      <DrawResult v-else :checking="checking" :error="resultError" :recipient="recipient" @check="checkResult" />
     </template>
   </section>
 </template>

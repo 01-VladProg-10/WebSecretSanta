@@ -62,6 +62,19 @@ export async function deleteGroup(id: number): Promise<void> {
   await request('/groups/' + id, 'DELETE')
 }
 
+export async function postDraw(id: number): Promise<Group> {
+  return readGroup(await request('/groups/' + id + '/draw', 'POST'))
+}
+
+// returns the name of the person that this participant has to give a gift to
+export async function postResult(id: number, name: string, code: string): Promise<string> {
+  const data = await request('/groups/' + id + '/result', 'POST', { name, code })
+  if (typeof data !== 'object' || data === null || !('recipient' in data) || typeof data.recipient !== 'string') {
+    throw new Error('The server sent wrong data')
+  }
+  return data.recipient
+}
+
 // the server also sends a secret code of the new participant
 export async function postParticipant(id: number, name: string): Promise<{ group: Group; code: string }> {
   const data = await request('/groups/' + id + '/participants', 'POST', { name })

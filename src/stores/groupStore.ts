@@ -6,7 +6,9 @@ import {
   deleteParticipant,
   getGroup,
   getGroups,
+  postDraw,
   postParticipant,
+  postResult,
   updateGroup,
 } from '../services/api'
 import type { Group, GroupInput } from '../models/group'
@@ -65,6 +67,17 @@ export const useGroupStore = defineStore('groups', () => {
     return group
   }
 
+  async function drawGroup(id: number) {
+    const group = await postDraw(id)
+    updateInList(group)
+    return group
+  }
+
+  // the result is not saved in the store, because it is private
+  function getResult(id: number, name: string, code: string) {
+    return postResult(id, name, code)
+  }
+
   return {
     groups,
     loadGroups,
@@ -74,5 +87,7 @@ export const useGroupStore = defineStore('groups', () => {
     removeGroup,
     addParticipant,
     removeParticipant,
+    drawGroup,
+    getResult,
   }
 })

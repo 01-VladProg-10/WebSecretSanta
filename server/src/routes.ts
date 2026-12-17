@@ -39,6 +39,17 @@ function makeCode(): string {
   return Math.random().toString(36).slice(2, 8)
 }
 
+function shuffle(list: string[]): string[] {
+  const result = [...list]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    const temp = result[i]
+    result[i] = result[j]
+    result[j] = temp
+  }
+  return result
+}
+
 router.get('/', (req, res) => {
   res.json(data.groups.map(toPublic))
 })
@@ -132,6 +143,43 @@ router.delete('/:id/participants/:name', (req, res) => {
   group.participants = group.participants.filter((p) => p.name !== name)
   save()
   res.json(toPublic(group))
+})
+
+// Shuffle the names, then every person gives a gift to the next person in the list
+// (the last one gives to the first one). So nobody draws himself and nobody is drawn twice.
+router.post('/:id/draw', (req, res) => {
+  const group = findGroup(req.params.id)
+  if (!group) return res.status(404).json({ error: 'Group not found' })
+  if (group.drawn) return res.status(409).json({ error: 'The draw has already happened' })
+  if (group.participants.length < 2) {
+    return res.status(400).json({ error: 'At least 2 participants are needed to draw' })
+  }
+
+  const order = shuffle(group.participants.map((p) => p.name))
+  order.forEach((name, index) => {
+    const participant = group.participants.find((p) => p.name === name)
+    if (participant) participant.recipient = order[(index + 1) % order.length]
+  })
+  group.drawn = true
+  save()
+  res.json(toPublic(group))
+})
+
+// only the participant with the right name and code can see his own result
+router.post('/:id/result', (req, res) => {
+  const group = findGroup(req.params.id)
+  if (!group) return res.status(404).json({ error: 'Group not found' })
+  if (!group.drawn) return res.status(409).json({ error: 'The draw has not happened yet' })
+
+  const body = (req.body ?? {}) as { name?: unknown; code?: unknown }
+  const name = readText(body.name).toLowerCase()
+  const code = readText(body.code).toLowerCase()
+
+  const participant = group.participants.find((p) => p.name.toLowerCase() === name)
+  if (!participant || participant.code !== code) {
+    return res.status(403).json({ error: 'Wrong name or code' })
+  }
+  res.json({ recipient: participant.recipient })
 })
 
 export default router

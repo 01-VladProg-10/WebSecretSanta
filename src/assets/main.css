@@ -120,6 +120,13 @@ a {
   border-bottom: 1px solid #eee;
 }
 
+.result {
+  background: var(--beige);
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 18px;
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;
