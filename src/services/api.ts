@@ -1,0 +1,59 @@
+import { isGroup } from '../models/group'
+import type { Group, GroupInput } from '../models/group'
+
+const apiUrl: string = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
+
+// the backend sends errors like { "error": "message" }
+function getErrorMessage(body: unknown): string | null {
+  if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
+    return body.error
+  }
+  return null
+}
+
+// sends a request and returns the JSON body (null when there is no body)
+export async function request(path: string, method = 'GET', body?: unknown): Promise<unknown> {
+  let response: Response
+  try {
+    response = await fetch(apiUrl + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Cannot connect to the server')
+  }
+
+  if (response.status === 204) return null
+
+  const data: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data) ?? 'Request failed (' + response.status + ')')
+  }
+  return data
+}
+
+function readGroup(data: unknown): Group {
+  if (!isGroup(data)) throw new Error('The server sent wrong data')
+  return data
+}
+
+export async function getGroups(): Promise<Group[]> {
+  const data = await request('/groups')
+  if (!Array.isArray(data) || !data.every(isGroup)) {
+    throw new Error('The server sent wrong data')
+  }
+  return data
+}
+
+export async function createGroup(input: GroupInput): Promise<Group> {
+  return readGroup(await request('/groups', 'POST', input))
+}
+
+export async function updateGroup(id: number, input: GroupInput): Promise<Group> {
+  return readGroup(await request('/groups/' + id, 'PUT', input))
+}
+
+export async function deleteGroup(id: number): Promise<void> {
+  await request('/groups/' + id, 'DELETE')
+}
